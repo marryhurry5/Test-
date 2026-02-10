@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>All Social Video Downloader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+}
+
+.container{
+    width:100%;
+    max-width:430px;
+    background:#0b0b0b;
+    padding:25px;
+    border-radius:14px;
+    box-shadow:0 15px 40px rgba(0,0,0,.6);
+    text-align:center;
+}
+
+h1{
+    font-size:22px;
+    margin-bottom:6px;
+}
+
+.platform{
+    font-size:13px;
+    opacity:.8;
+    margin-bottom:14px;
+}
+
+input{
+    width:100%;
+    padding:13px;
+    border-radius:8px;
+    border:none;
+    outline:none;
+    font-size:14px;
+    margin-bottom:12px;
+}
+
+button{
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:8px;
+    background:#00e676;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:disabled{
+    opacity:.6;
+    cursor:not-allowed;
+}
+
+.loader{
+    display:none;
+    margin:15px auto;
+    width:32px;
+    height:32px;
+    border:4px solid #444;
+    border-top:4px solid #00e676;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    100%{transform:rotate(360deg);}
+}
+
+.result{
+    margin-top:15px;
+}
+
+.download{
+    display:block;
+    padding:11px;
+    background:#2196f3;
+    border-radius:8px;
+    color:#fff;
+    text-decoration:none;
+    margin-top:10px;
+    font-size:14px;
+}
+
+.download:hover{
+    background:#42a5f5;
+}
+
+.error{
+    color:#ff5252;
+    margin-top:10px;
+    font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>📥 All Social Downloader</h1>
+    <div class="platform" id="platform">Supports Facebook, Instagram, Twitter</div>
+
+    <input id="url" placeholder="Paste video link here">
+    <button id="btn" onclick="fetchVideo()">Download</button>
+
+    <div class="loader" id="loader"></div>
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+function detectPlatform(link){
+    if(link.includes("facebook.com") || link.includes("fb.watch")) return "Facebook";
+    if(link.includes("instagram.com")) return "Instagram";
+    if(link.includes("twitter.com") || link.includes("x.com")) return "Twitter";
+    return "Unknown";
+}
+
+async function fetchVideo(){
+    const url = document.getElementById("url").value.trim();
+    const result = document.getElementById("result");
+    const loader = document.getElementById("loader");
+    const btn = document.getElementById("btn");
+    const platformText = document.getElementById("platform");
+
+    result.innerHTML = "";
+
+    if(!url){
+        result.innerHTML = `<div class="error">Please paste a video link</div>`;
+        return;
+    }
+
+    const platform = detectPlatform(url);
+    if(platform === "Unknown"){
+        result.innerHTML = `<div class="error">Unsupported platform</div>`;
+        return;
+    }
+
+    platformText.innerText = `Detected Platform: ${platform}`;
+    loader.style.display = "block";
+    btn.disabled = true;
+
+    try{
+        const api = `https://social-iota-bay.vercel.app/?url=${encodeURIComponent(url)}`;
+        const res = await fetch(api);
+
+        if(!res.ok) throw new Error("API error");
+
+        const data = await res.json();
+        loader.style.display = "none";
+        btn.disabled = false;
+
+        if(!data.medias || data.medias.length === 0){
+            result.innerHTML = `<div class="error">No downloadable video found</div>`;
+            return;
+        }
+
+        data.medias.forEach(v=>{
+            if(v.url){
+                const a = document.createElement("a");
+                a.href = v.url;
+                a.target = "_blank";
+                a.className = "download";
+                a.innerText = `Download ${v.quality || ""}`.trim();
+                result.appendChild(a);
+            }
+        });
+
+    }catch(err){
+        loader.style.display = "none";
+        btn.disabled = false;
+        result.innerHTML = `<div class="error">Something went wrong. Try another link.</div>`;
+    }
+}
+</script>
+
+</body>
+</html>
